@@ -98,20 +98,23 @@ class GoogleCastRemoteMediaClientIOSMethodChannel
     // Arm the stale-position guard BEFORE invoking the platform channel so
     // that any position tick emitted right after `loadMedia` is filtered out.
     _armPendingLoadGuard(playPosition);
-    _channel.invokeMethod(
-      'loadMedia',
-      mediaInfo.toMap()..addAll(
-        {
-          'autoPlay': autoPlay,
-          'playPosition': playPosition.inSeconds,
-          'playbackRate': playbackRate,
-          'activeTrackIds': activeTrackIds,
-          'credentials': credentials,
-          'credentialsType': credentialsType,
-          'customData': customData,
-        }..removeWhere((key, value) => value == null),
-      ),
-    );
+    final arguments = mediaInfo.toMap()..remove('customData');
+    try {
+      await _channel.invokeMethod<Object?>('loadMedia', {
+        ...arguments,
+        'autoPlay': autoPlay,
+        'playPosition': playPosition.inSeconds,
+        'playbackRate': playbackRate,
+        'activeTrackIds': ?activeTrackIds,
+        'credentials': ?credentials,
+        'credentialsType': ?credentialsType,
+        'mediaCustomData': ?mediaInfo.customData,
+        'customData': ?customData,
+      });
+    } catch (_) {
+      _releasePendingLoadGuard();
+      rethrow;
+    }
   }
 
   @override
@@ -234,7 +237,10 @@ class GoogleCastRemoteMediaClientIOSMethodChannel
   }
 
   FutureOr<void> _onUpdateMediaStatus(dynamic arguments) {
-    if (arguments != null) {
+    if (arguments == null) {
+      _queueHasNextItem = false;
+      _mediaStatusStreamController.add(null);
+    } else {
       try {
         arguments =
             _convertToStringDynamicMap(arguments) as Map<String, dynamic>;
@@ -247,10 +253,12 @@ class GoogleCastRemoteMediaClientIOSMethodChannel
           () =>
               '[Flutter] _onUpdateMediaStatus parsed: playerState=${mediaStatus.playerState}',
         );
-        _queueHasNextItem = arguments["queueHasNextItem"];
+        _queueHasNextItem = arguments["queueHasNextItem"] == true;
         _mediaStatusStreamController.add(mediaStatus);
       } catch (e) {
-        GoogleCastLog.error(() => '[Flutter] _onUpdateMediaStatus error: $e');
+        GoogleCastLog.error(
+          () => '[Flutter] _onUpdateMediaStatus error: ${e.runtimeType}',
+        );
         rethrow;
       }
     }

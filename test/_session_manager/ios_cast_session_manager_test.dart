@@ -28,7 +28,7 @@ void main() {
     });
 
     test('startSessionWithDevice invokes native "startSessionWithDevice" '
-        'with the iOS discovery index', () async {
+        'with the stable device ID', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall call) async {
             methodCalls.add(call);
@@ -52,7 +52,7 @@ void main() {
       expect(result, isTrue);
       expect(methodCalls, hasLength(1));
       expect(methodCalls.first.method, equals('startSessionWithDevice'));
-      expect(methodCalls.first.arguments, equals(1));
+      expect(methodCalls.first.arguments, equals('device-1'));
     });
 
     test(

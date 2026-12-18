@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_chrome_cast/_discovery_manager/discovery_queue.dart';
 import 'package:flutter_chrome_cast/entities/cast_device.dart';
 import 'package:flutter_chrome_cast/models/ios/ios_cast_device.dart';
 import 'package:flutter_chrome_cast/src/logging/google_cast_logger_configuration.dart';
@@ -39,15 +40,15 @@ class GoogleCastDiscoveryManagerMethodChannelIOS
     });
   }
 
-  @override
-  Future<void> startDiscovery({bool activeScan = false}) {
-    return _channel.invokeMethod('startDiscovery');
-  }
+  ///
+  late final _queue = DiscoveryQueue(_channel);
 
   @override
-  Future<void> stopDiscovery() {
-    return _channel.invokeMethod('stopDiscovery');
-  }
+  Future<void> startDiscovery({bool activeScan = false}) =>
+      _queue.setScanning(running: true);
+
+  @override
+  Future<void> stopDiscovery() => _queue.setScanning(running: false);
 
   /// Handles device changes for testing purposes.
   /// This method is visible for testing and allows simulating device changes

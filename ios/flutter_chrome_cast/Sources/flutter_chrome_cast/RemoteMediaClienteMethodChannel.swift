@@ -236,12 +236,13 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     }
     
     private  func loadMedia(_ arguments : Dictionary<String,Any>, result : FlutterResult )  {
-        let sensitiveKeys: Set<String> = ["customData", "credentials"]
-        let safeArgs = arguments.filter { !sensitiveKeys.contains($0.key) }
-        FlutterGoogleCastLogger.verbose(
-            "[GoogleCast] loadMedia() called with arguments: \(safeArgs)"
-        )
-        guard let mediaInfo = GCKMediaInformation.fromMap(arguments) else {
+        guard let client = currentRemoteMediaCliente else {
+            result(FlutterError(code: "LOAD_FAILED", message: "No remote media client", details: nil))
+            return
+        }
+        var mediaArguments = arguments
+        mediaArguments["customData"] = arguments["mediaCustomData"]
+        guard let mediaInfo = GCKMediaInformation.fromMap(mediaArguments) else {
             FlutterGoogleCastLogger.error(
                 "[GoogleCast] loadMedia() failed to create GCKMediaInformation"
             )
@@ -259,9 +260,6 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
             self.lastLoadedContentID = nil
         }
         
-        FlutterGoogleCastLogger.verbose(
-            "[GoogleCast] loadMedia() mediaInfo created - contentID: \(mediaInfo.contentID ?? "nil"), contentType: \(mediaInfo.contentType ?? "nil"), streamType: \(mediaInfo.streamType.rawValue)"
-        )
         
         let requestDataBuilder = GCKMediaLoadRequestDataBuilder()
         requestDataBuilder.mediaInformation = mediaInfo
@@ -288,9 +286,9 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         }
         let requestData = requestDataBuilder.build()
 
-        let request = currentRemoteMediaCliente?.loadMedia(with: requestData)
+        let request = client.loadMedia(with: requestData)
 
-        result(request?.toMap())
+        result(request.toMap())
         
         
     }
@@ -383,9 +381,6 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     func remoteMediaClient(_ client: GCKRemoteMediaClient, didUpdate mediaStatus: GCKMediaStatus?) {
         FlutterGoogleCastLogger.verbose(
             "[GoogleCast] didUpdate mediaStatus - playerState: \(mediaStatus?.playerState.rawValue ?? -1), idleReason: \(mediaStatus?.idleReason.rawValue ?? -1)"
-        )
-        FlutterGoogleCastLogger.verbose(
-            "[GoogleCast] mediaStatus contentID: \(mediaStatus?.mediaInformation?.contentID ?? "nil")"
         )
         startListenPlayerPosition()
         var data = mediaStatus?.toMap()

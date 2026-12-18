@@ -27,12 +27,19 @@ migrate_working_dir/
 /doc/
 **/doc/api/
 .dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
 .packages
 build/
 .build/
 coverage/
 
 .fvm/
+devtools_options.yaml
+*.dot
+.vscode/settings.json
 
 # Local tooling / vendored package checkouts
 packages/
