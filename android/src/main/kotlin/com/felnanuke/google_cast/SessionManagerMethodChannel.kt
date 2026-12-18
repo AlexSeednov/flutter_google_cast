@@ -274,9 +274,7 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
      * @param result Flutter result callback to indicate session initiation status
      */
     private fun startSession(arguments: Any?, result: MethodChannel.Result) {
-        val deviceId = arguments as String
-        discoveryManagerMethodChannel.selectRoute(deviceId)
-        result.success(true)
+        result.success(arguments is String && discoveryManagerMethodChannel.selectRoute(arguments))
     }
 
 

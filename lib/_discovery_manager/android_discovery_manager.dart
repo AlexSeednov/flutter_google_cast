@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_chrome_cast/_discovery_manager/discovery_queue.dart';
 import 'package:flutter_chrome_cast/_discovery_manager/discovery_manager_platform_interface.dart';
 import 'package:flutter_chrome_cast/entities/cast_device.dart';
 import 'package:flutter_chrome_cast/models/android/cast_device.dart';
@@ -40,20 +41,15 @@ class GoogleCastDiscoveryManagerMethodChannelAndroid
     throw UnimplementedError('IOS Only');
   }
 
-  @override
-  Future<void> startDiscovery({bool activeScan = false}) async {
-    _channel.invokeMethod(
-      'startDiscovery',
-      activeScan ? {'activeScan': true} : null,
-    );
-    return;
-  }
+  ///
+  late final _queue = DiscoveryQueue(_channel);
 
   @override
-  Future<void> stopDiscovery() async {
-    _channel.invokeMethod('stopDiscovery');
-    return;
-  }
+  Future<void> startDiscovery({bool activeScan = false}) =>
+      _queue.setScanning(running: true, activeScan: activeScan);
+
+  @override
+  Future<void> stopDiscovery() => _queue.setScanning(running: false);
 
   Future _onMethodCallHandler(MethodCall call) async {
     switch (call.method) {
@@ -75,30 +71,13 @@ class GoogleCastDiscoveryManagerMethodChannelAndroid
         GoogleCastLog.verbose(
           () => 'Received ${devices.length} devices from native',
         );
-        for (final device in devices) {
-          GoogleCastLog.verbose(
-            () =>
-                'Device: ${device.deviceID} - ${device.friendlyName} (${device.modelName})',
-          );
-        }
       }
 
       // Enhanced deduplication: remove devices with same name and model
       final Map<String, GoogleCastDevice> uniqueDevices = {};
       for (final device in devices) {
         final key = '${device.friendlyName}_${device.modelName}';
-        if (!uniqueDevices.containsKey(key)) {
-          uniqueDevices[key] = device;
-          if (kDebugMode) {
-            GoogleCastLog.verbose(() => 'Added unique device with key: $key');
-          }
-        } else {
-          if (kDebugMode) {
-            GoogleCastLog.verbose(
-              () => 'Skipped duplicate device with key: $key',
-            );
-          }
-        }
+        uniqueDevices.putIfAbsent(key, () => device);
       }
 
       if (kDebugMode) {

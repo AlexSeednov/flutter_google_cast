@@ -133,7 +133,11 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
    public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "startSessionWithDevice":
-            result(startSessionWithDevice(deviceIndex: call.arguments as! Int))
+            guard let deviceID = call.arguments as? String, !deviceID.isEmpty else {
+                result(false)
+                return
+            }
+            result(startSessionWithDevice(id: deviceID))
             break
         case "endSession":
             endSession(result)
@@ -243,7 +247,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         var error: GCKError?
         let sent = channel.sendTextMessage(message, error: &error)
         if !sent {
-            print("[GoogleCast] sendMessage failed on \(parsed.namespace): \(String(describing: error))")
+            FlutterGoogleCastLogger.warning("[GoogleCast] sendMessage failed")
         }
         result(sent)
     }
@@ -257,34 +261,13 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     
     // MARK: - Cast Session Management Methods
     
-    /// Initiates a Cast session with the specified device
-    /// 
-    /// Attempts to start a Cast session with a device from the discovery list.
-    /// The device is identified by its index in the discovery manager's device list.
-    ///
-    /// - Parameter deviceIndex: The index of the device in the discovery list
-    /// - Returns: `true` if session initiation was successful, `false` otherwise
-    /// - Note: This method only initiates the session; actual connection status
-    ///         is reported through session manager listener callbacks
-    ///
-    /// The index is bounds-checked against `GCKDiscoveryManager.deviceCount`
-    /// before accessing the underlying device. `GCKDiscoveryManager.device(at:)`
-    /// is backed by an `NSArray` and throws `NSRangeException` for out-of-bounds
-    /// access, which crashes the process (Swift cannot catch Obj-C exceptions).
-    /// The index comes from the Dart side, which holds a snapshot of the device
-    /// list received via `onDevicesChanged`; between that snapshot and this
-    /// call a device may disappear from the live discovery list (flaky
-    /// receivers, network hiccups), making the snapshot index stale.
-    private func startSessionWithDevice(deviceIndex : Int ) -> Bool {
-        let deviceCount = discoveryManager.deviceCount
-        guard deviceIndex >= 0, UInt(deviceIndex) < deviceCount else {
-            FlutterGoogleCastLogger.warning(
-                "[GoogleCast] startSessionWithDevice: index \(deviceIndex) is out of bounds (deviceCount=\(deviceCount)); the Dart-side snapshot is stale"
-            )
-            return false
+    /// Resolve a fresh device by ID. Discovery can reorder the list after a tap.
+    private func startSessionWithDevice(id: String) -> Bool {
+        for index in 0..<discoveryManager.deviceCount {
+            let device = discoveryManager.device(at: index)
+            if device.deviceID == id { return sessionManager.startSession(with: device) }
         }
-        let device = discoveryManager.device(at: UInt(deviceIndex))
-        return sessionManager.startSession(with: device)
+        return false
     }
     
     /// Ends the current Cast session
@@ -294,7 +277,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///
     /// - Parameter result: Flutter result callback for operation status
     private func endSession(_ result : FlutterResult) {
-        let success = self.sessionManager.endSession()
+        let success = self.sessionManager.endSessionAndStopCasting(false)
         result(success)
     }
     

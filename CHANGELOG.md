@@ -1,4 +1,10 @@
-## Unreleased
+## 2.0.0+1
+
+- Carry the sender fixes from the 1.5.0+1 fork forward to the built-in Kotlin migration.
+- Serialize discovery, wait for platform replies and resolve receiver selections by device ID.
+- Report LOAD failures, keep media and request custom data separate on iOS, and omit raw media details from logs.
+- Confirm STOP before disconnecting the active sender, with a timeout and ownership checks.
+- Remove the unused permission and code generation dependencies.
 
 ### New Features
 - Added an explicit `linux.dart` sender API with IPv4 mDNS discovery, Cast V2 sessions over TLS, media controls, track selection, and custom messages. The existing Android/iOS APIs remain unchanged. DeviceAuth verification, queue management, and automatic session resumption are not implemented; use only on trusted local networks.

@@ -12,7 +12,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'flutter_chrome_cast'
-  s.version          = '1.4.8'
+  s.version          = '2.0.0.1'
   s.summary          = 'A comprehensive Flutter plugin for Google Cast SDK integration on iOS and Android.'
   s.description      = <<-DESC
 FlutterGoogleCast provides seamless integration with the Google Cast SDK for Flutter applications.
@@ -21,7 +21,7 @@ full support for media streaming, playback controls, queue management, and real-
 
 This plugin supports both CocoaPods and Swift Package Manager (SPM) for iOS dependency management.
                        DESC
-  s.homepage         = 'https://github.com/felnanuke2/flutter_google_cast'
+  s.homepage         = 'https://github.com/AlexSeednov/flutter_google_cast'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Luiz Felipe Alves Lima' => 'https://github.com/felnanuke2' }
   s.source           = { :path => '.' }

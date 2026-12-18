@@ -64,7 +64,10 @@ class GoogleCastSessionManagerIOSMethodChannel
   @override
   Future<bool> startSessionWithDevice(GoogleCastDevice device) async {
     device as GoogleCastIosDevice;
-    return await _channel.invokeMethod('startSessionWithDevice', device.index);
+    return await _channel.invokeMethod(
+      'startSessionWithDevice',
+      device.deviceID,
+    );
   }
 
   @override

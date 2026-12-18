@@ -124,6 +124,7 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
      * @param binding Flutter plugin binding being detached
      */
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        stopDiscovery()
         channel.setMethodCallHandler(null)
     }
 
@@ -158,6 +159,7 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
     private fun stopDiscovery() {
 
         router.removeCallback(routerCallBack)
+        channel.invokeMethod("onDevicesChanged", "[]")
     }
 
     private fun startDiscovery(activeScan: Boolean = false) {
@@ -249,10 +251,6 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
                     val deviceModel = device["model_name"] as? String
                     val deviceSignature = "${deviceName}_${deviceModel}"
                     
-                    GoogleCastLogger.verbose(TAG) {
-                        "Found route with device ID: $deviceId, name: $deviceName, model: $deviceModel"
-                    }
-                    
                     // Skip devices we've already seen by ID or by name+model combination
                     if (deviceId != null && 
                         !seenDeviceIds.contains(deviceId) && 
@@ -260,34 +258,22 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
                         seenDeviceIds.add(deviceId)
                         seenDeviceSignatures.add(deviceSignature)
                         devices.add(device)
-                        GoogleCastLogger.verbose(TAG) {
-                            "Added unique device: $deviceId ($deviceSignature)"
-                        }
-                    } else {
-                        GoogleCastLogger.warning(TAG) {
-                            "Skipping duplicate device - ID: $deviceId, signature: $deviceSignature"
-                        }
                     }
                 }
             }
             val json = Gson().toJson(devices)
             this@DiscoveryManagerMethodChannel.channel.invokeMethod("onDevicesChanged", json)
             GoogleCastLogger.verbose(TAG, legacyPriority = Log.WARN) {
-                "onDevicesChanged $json"
+                "onDevicesChanged count=${devices.size}"
             }
         }
     }
 
-    fun selectRoute(id: String) {
-        val routes = router?.routes
-        val selectedRoute = routes?.find {
-            val device = CastDevice.getFromBundle(it.extras)
-            device?.deviceId == id
-        }
-        if (selectedRoute != null) {
-            this.router?.selectRoute(selectedRoute)
-        }
+    fun selectRoute(id: String): Boolean {
+        val route = router.routes.firstOrNull {
+            it.isEnabled && CastDevice.getFromBundle(it.extras)?.deviceId == id
+        } ?: return false
+        router.selectRoute(route)
+        return true
     }
-
-
 }

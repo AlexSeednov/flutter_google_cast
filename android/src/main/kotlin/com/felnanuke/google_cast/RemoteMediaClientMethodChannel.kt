@@ -152,8 +152,12 @@ class RemoteMediaClientMethodChannel : FlutterPlugin, MethodChannel.MethodCallHa
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "loadMedia" -> {
-                loadMedia(call.arguments as Map<String, Any?>)
-                result.success(true)
+                try {
+                    loadMedia(call.arguments as Map<String, Any?>)
+                    result.success(true)
+                } catch (error: Exception) {
+                    result.error("LOAD_FAILED", error.javaClass.simpleName, null)
+                }
             }
 
             "queueLoadItems" -> {
@@ -365,10 +369,10 @@ class RemoteMediaClientMethodChannel : FlutterPlugin, MethodChannel.MethodCallHa
 
     private fun loadMedia(arguments: Map<String, Any?>) {
         val mediaInfo =
-            GoogleCastMediaInfo.fromMap(arguments["mediaInfo"] as Map<String, Any?>) ?: return
+            requireNotNull(GoogleCastMediaInfo.fromMap(arguments["mediaInfo"] as Map<String, Any?>))
         val customData = arguments["customData"] as? Map<*, *>
         val requestData = buildMediaLoadRequestData(mediaInfo, arguments, customData)
-        currentRemoteMediaClient?.load(requestData)
+        checkNotNull(currentRemoteMediaClient).load(requestData)
     }
 
     private fun buildMediaLoadRequestData(
@@ -461,7 +465,7 @@ class RemoteMediaClientMethodChannel : FlutterPlugin, MethodChannel.MethodCallHa
         val jsonObject = currentRemoteMediaClient?.mediaStatus?.toJson()
         jsonObject?.put("activeTrackIds", Gson().toJson(mediaStatus?.activeTrackIds))
         GoogleCastLogger.verbose(TAG, legacyPriority = Log.WARN) {
-            "onStatusUpdated $jsonObject"
+            "onStatusUpdated state=${mediaStatus?.playerState}"
         }
         val json = jsonObject?.toString()
         channel.invokeMethod("onMediaStatusChanged", json)
