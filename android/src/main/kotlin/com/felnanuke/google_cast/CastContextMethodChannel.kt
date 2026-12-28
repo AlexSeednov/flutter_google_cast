@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.mediarouter.media.MediaRouteSelector
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastOptions
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -177,7 +178,9 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
             GoogleCastLogger.configure(map["logLevel"] as? String)
             val optionsBuilder = CastOptions.Builder()
             optionsBuilder.setReceiverApplicationId(map["appId"] as String)
-            val launcherOptions = LaunchOptions.Builder().setAndroidReceiverCompatible(true).build()
+            val launcherOptions = LaunchOptions.Builder()
+                .setAndroidReceiverCompatible(map["androidReceiverCompatible"] as? Boolean ?: true)
+                .build()
             optionsBuilder.setLaunchOptions(launcherOptions)
             optionsBuilder.setResumeSavedSession(true)
             optionsBuilder.setEnableReconnectionService(true)
@@ -190,7 +193,9 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
                 "stopCastingOnAppTerminated set to: $stopCastingOnAppTerminated"
             }
             
-            CastContext.getSharedInstance(appContext).sessionManager.addSessionManagerListener(sessionManagerMethodChannel)
+            val castContext = CastContext.getSharedInstance(appContext)
+            discoveryManager.selector = castContext.mergedSelector ?: MediaRouteSelector.EMPTY
+            castContext.sessionManager.addSessionManagerListener(sessionManagerMethodChannel)
             result.success(true)
         } catch (e: Exception) {
             GoogleCastLogger.error(TAG, throwable = e) {

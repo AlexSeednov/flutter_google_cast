@@ -2,7 +2,6 @@ package com.felnanuke.google_cast
 
 import android.content.Context
 import android.util.Log
-import androidx.mediarouter.media.MediaControlIntent
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.felnanuke.google_cast.extensions.toMap
@@ -87,6 +86,12 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
      */
     private lateinit var context: Context
 
+    // Discover Cast devices broadly. Only the configured receiver can be selected.
+    internal var selector: MediaRouteSelector = MediaRouteSelector.EMPTY
+
+    private fun canConnect(route: MediaRouter.RouteInfo) =
+        route.isEnabled && route.matchesSelector(selector)
+
     // MARK: - Flutter Plugin Lifecycle
 
 
@@ -164,14 +169,16 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
 
     private fun startDiscovery(activeScan: Boolean = false) {
         router.removeCallback(routerCallBack)
-        val selector = MediaRouteSelector.Builder()
-            .addControlCategories(listOf(CastMediaControlIntent.categoryForRemotePlayback()))
+        val discoverySelector = MediaRouteSelector.Builder()
+            .addSelector(selector)
+            .addControlCategory(CastMediaControlIntent.categoryForRemotePlayback())
             .build()
-        var flags = MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY
+        var flags = MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or
+            MediaRouter.CALLBACK_FLAG_UNFILTERED_EVENTS
         if (activeScan) {
             flags = flags or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN
         }
-        router.addCallback(selector, routerCallBack, flags)
+        router.addCallback(discoverySelector, routerCallBack, flags)
 
         routerCallBack.getCastDevicesMap()
     }
@@ -229,37 +236,16 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
             }
         }
 
-        private fun getCastDevice(routeInfo: MediaRouter.RouteInfo): Map<*, *>? {
-            val device = CastDevice.getFromBundle(routeInfo.extras)
-            return device?.let {
-                device.toMap()
-            }
-
-
-        }
-
         fun getCastDevicesMap() {
-            val devices = mutableListOf<kotlin.collections.Map<*, *>>()
-            val seenDeviceIds = mutableSetOf<String>()
-            val seenDeviceSignatures = mutableSetOf<String>()
-            
-            for (route in router.routes) {
-                val device = getCastDevice(route)
-                if (device != null) {
-                    val deviceId = device["id"] as? String
-                    val deviceName = device["name"] as? String
-                    val deviceModel = device["model_name"] as? String
-                    val deviceSignature = "${deviceName}_${deviceModel}"
-                    
-                    // Skip devices we've already seen by ID or by name+model combination
-                    if (deviceId != null && 
-                        !seenDeviceIds.contains(deviceId) && 
-                        !seenDeviceSignatures.contains(deviceSignature)) {
-                        seenDeviceIds.add(deviceId)
-                        seenDeviceSignatures.add(deviceSignature)
-                        devices.add(device)
-                    }
-                }
+            val devices = router.routes.mapNotNull { route ->
+                val device = CastDevice.getFromBundle(route.extras) ?: return@mapNotNull null
+                device.toMap() + mapOf(
+                    "route_id" to route.id,
+                    "can_connect" to canConnect(route),
+                    "route_enabled" to route.isEnabled,
+                    "matches_selector" to route.matchesSelector(selector),
+                    "video_out" to device.hasCapability(CastDevice.CAPABILITY_VIDEO_OUT)
+                )
             }
             val json = Gson().toJson(devices)
             this@DiscoveryManagerMethodChannel.channel.invokeMethod("onDevicesChanged", json)
@@ -269,9 +255,10 @@ class DiscoveryManagerMethodChannel : FlutterPlugin, MethodChannel.MethodCallHan
         }
     }
 
-    fun selectRoute(id: String): Boolean {
+    fun selectRoute(id: String, routeId: String? = null): Boolean {
         val route = router.routes.firstOrNull {
-            it.isEnabled && CastDevice.getFromBundle(it.extras)?.deviceId == id
+            (routeId == null || it.id == routeId) && canConnect(it) &&
+                CastDevice.getFromBundle(it.extras)?.deviceId == id
         } ?: return false
         router.selectRoute(route)
         return true

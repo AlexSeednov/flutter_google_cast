@@ -43,7 +43,7 @@ import com.google.android.gms.cast.CastDevice
  * channel.invokeMethod("onDeviceDiscovered", deviceMap)
  * ```
  */
-fun CastDevice.toMap(): Map<*, *> {
+fun CastDevice.toMap(): Map<String, Any?> {
     return mapOf(
         "id" to this.deviceId,
         "name" to this.friendlyName,

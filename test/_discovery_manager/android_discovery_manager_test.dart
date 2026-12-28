@@ -182,7 +182,7 @@ void main() {
         expect(devices.first.modelName, equals('Chromecast'));
       });
 
-      test('should handle multiple devices with deduplication', () async {
+      test('keeps same-name routes and reports receiver compatibility', () async {
         const testDevicesJson = '''[
           {
             "id": "device1",
@@ -193,6 +193,8 @@ void main() {
           },
           {
             "id": "device2",
+            "route_id": "route2",
+            "can_connect": false,
             "name": "Living Room TV",
             "model_name": "Chromecast",
             "device_version": "1.0.0",
@@ -234,8 +236,8 @@ void main() {
           onTimeout: () => <GoogleCastDevice>[],
         );
 
-        // Should only have 2 devices due to deduplication (same name + model)
-        expect(devices, hasLength(2));
+        expect(devices, hasLength(3));
+        expect(devices.map((device) => device.canConnect), [true, false, true]);
 
         // Check that deduplication worked correctly
         final deviceNames = devices.map((d) => d.friendlyName).toSet();
@@ -247,8 +249,8 @@ void main() {
             .toList();
         expect(
           chromecastDevices,
-          hasLength(1),
-        ); // Only one Chromecast with same name
+          hasLength(2),
+        );
       });
 
       test('should handle empty devices list', () async {

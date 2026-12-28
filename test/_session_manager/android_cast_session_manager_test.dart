@@ -23,6 +23,26 @@ void main() {
           .setMockMethodCallHandler(channel, null);
     });
 
+    test(
+      'passes the native start status and mapped reason separately',
+      () async {
+        final received = manager.startFailures.first;
+        await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .handlePlatformMessage(
+              channel.name,
+              const StandardMethodCodec().encodeMethodCall(
+                const MethodCall('onSessionStartFailed', {
+                  'code': 2289,
+                  'reason': 0,
+                }),
+              ),
+              (_) {},
+            );
+        expect(await received, (code: 2289, reason: 0));
+        manager.dispose();
+      },
+    );
+
     test('should implement GoogleCastSessionManagerPlatformInterface', () {
       expect(manager, isA<GoogleCastSessionManagerPlatformInterface>());
     });

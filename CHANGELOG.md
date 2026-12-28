@@ -1,3 +1,9 @@
+## 2.0.0+4
+
+- Report all discovered Android Cast routes, including routes with the same display name. Expose video capability and distinguish a disabled route from a pending receiver selector match.
+- Recheck the selected route against the active Cast context and expose the SDK status and mapped reason when a session fails to start.
+- Allow Android senders to opt out of Cast Connect for web receivers.
+
 ## 2.0.0+1
 
 - Carry the sender fixes from the 1.5.0+1 fork forward to the built-in Kotlin migration.

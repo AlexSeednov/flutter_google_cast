@@ -5,6 +5,9 @@ class GoogleCastOptionsAndroid extends GoogleCastOptions {
   /// The Cast application ID.
   final String appId;
 
+  /// Whether this sender supports a native Android TV receiver via Cast Connect.
+  final bool androidReceiverCompatible;
+
   /// Creates a new [GoogleCastOptionsAndroid].
   ///
   /// [appId] is required and specifies the Cast application ID.
@@ -13,11 +16,15 @@ class GoogleCastOptionsAndroid extends GoogleCastOptions {
   /// casting and end the session when the app is killed/terminated. Defaults to false.
   GoogleCastOptionsAndroid({
     required this.appId,
+    this.androidReceiverCompatible = true,
     super.stopCastingOnAppTerminated,
   });
 
   @override
   Map<String, dynamic> toMap() {
-    return super.toMap()..addAll({'appId': appId});
+    return super.toMap()..addAll({
+      'appId': appId,
+      'androidReceiverCompatible': androidReceiverCompatible,
+    });
   }
 }

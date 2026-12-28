@@ -4,6 +4,7 @@ import 'package:flutter_chrome_cast/_google_cast_context/android_google_cast_con
 import 'package:flutter_chrome_cast/_google_cast_context/google_cast_context_platform_interface.dart';
 import 'package:flutter_chrome_cast/entities/cast_options.dart';
 import 'package:flutter_chrome_cast/logging.dart';
+import 'package:flutter_chrome_cast/models/android/android_cast_options.dart';
 import 'package:flutter_chrome_cast/src/logging/google_cast_logger_configuration.dart';
 
 void main() {
@@ -28,6 +29,25 @@ void main() {
 
     test('should implement GoogleCastContextPlatformInterface', () {
       expect(contextManager, isA<GoogleCastContextPlatformInterface>());
+    });
+
+    test('Android senders can request a web receiver only', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            methodCalls.add(call);
+            return true;
+          });
+      await contextManager.setSharedInstanceWithOptions(
+        GoogleCastOptionsAndroid(appId: 'receiver'),
+      );
+      await contextManager.setSharedInstanceWithOptions(
+        GoogleCastOptionsAndroid(
+          appId: 'receiver',
+          androidReceiverCompatible: false,
+        ),
+      );
+      expect(methodCalls.first.arguments['androidReceiverCompatible'], isTrue);
+      expect(methodCalls.last.arguments['androidReceiverCompatible'], isFalse);
     });
 
     test(

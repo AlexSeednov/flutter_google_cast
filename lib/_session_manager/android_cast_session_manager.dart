@@ -25,6 +25,10 @@ class GoogleCastSessionManagerAndroidMethodChannel
   final _currentSessionStreamController = BehaviorSubject<GoogleCastSession?>()
     ..add(null);
 
+  /// Native start failures arrive before the disconnected state.
+  Stream<({int code, int? reason})> get startFailures => _failures.stream;
+  final _failures = StreamController<({int code, int? reason})>.broadcast();
+
   final _messageStreamController =
       StreamController<GoogleCastMessage>.broadcast();
 
@@ -99,9 +103,13 @@ class GoogleCastSessionManagerAndroidMethodChannel
   @override
   Future<bool> startSessionWithDevice(GoogleCastDevice device) async {
     device as GoogleCastAndroidDevice;
+    if (!device.canConnect) return false;
+    final routeId = device.routeId;
     return (await _channel.invokeMethod(
           'startSessionWithDeviceId',
-          device.deviceID,
+          routeId == null
+              ? device.deviceID
+              : {'deviceId': device.deviceID, 'routeId': routeId},
         )) ==
         true;
   }
@@ -120,6 +128,15 @@ class GoogleCastSessionManagerAndroidMethodChannel
 
   Future _onMethodCallHandler(MethodCall call) async {
     switch (call.method) {
+      case 'onSessionStartFailed':
+        final data = call.arguments;
+        if (!_failures.isClosed && data is Map && data['code'] is int) {
+          _failures.add((
+            code: data['code'] as int,
+            reason: data['reason'] as int?,
+          ));
+        }
+        return;
       case "onSessionChanged":
         _onSessionChanged(call.arguments);
         return;
@@ -175,6 +192,7 @@ class GoogleCastSessionManagerAndroidMethodChannel
     if (_isDisposed) return;
     _isDisposed = true;
     _channel.setMethodCallHandler(null);
+    _failures.close();
     _messageStreamController.close();
     _currentSessionStreamController.close();
   }

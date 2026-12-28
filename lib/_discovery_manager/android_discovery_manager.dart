@@ -73,20 +73,7 @@ class GoogleCastDiscoveryManagerMethodChannelAndroid
         );
       }
 
-      // Enhanced deduplication: remove devices with same name and model
-      final Map<String, GoogleCastDevice> uniqueDevices = {};
-      for (final device in devices) {
-        final key = '${device.friendlyName}_${device.modelName}';
-        uniqueDevices.putIfAbsent(key, () => device);
-      }
-
-      if (kDebugMode) {
-        GoogleCastLog.verbose(
-          () =>
-              'Final device count after deduplication: ${uniqueDevices.length}',
-        );
-      }
-      _devicesStreamController.add(uniqueDevices.values.toList());
+      _devicesStreamController.add(devices);
     } catch (e) {
       rethrow;
     }

@@ -27,6 +27,9 @@ class GoogleCastDevice {
   /// Globally unique identifier for the device.
   final String uniqueID;
 
+  /// Whether the discovered route can start a session with the current receiver.
+  final bool canConnect;
+
   /// Creates a new Google Cast device instance.
   ///
   /// All parameters except [modelName] and [statusText] are required.
@@ -39,6 +42,7 @@ class GoogleCastDevice {
     required this.isOnLocalNetwork,
     required this.category,
     required this.uniqueID,
+    this.canConnect = true,
   });
 
   @override

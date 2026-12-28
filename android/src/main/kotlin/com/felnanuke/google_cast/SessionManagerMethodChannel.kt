@@ -274,7 +274,10 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
      * @param result Flutter result callback to indicate session initiation status
      */
     private fun startSession(arguments: Any?, result: MethodChannel.Result) {
-        result.success(arguments is String && discoveryManagerMethodChannel.selectRoute(arguments))
+        val selection = arguments as? Map<*, *>
+        val id = arguments as? String ?: selection?.get("deviceId") as? String
+        val routeId = selection?.get("routeId") as? String
+        result.success(id != null && discoveryManagerMethodChannel.selectRoute(id, routeId))
     }
 
 
@@ -303,6 +306,10 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
     }
 
     override fun onSessionStartFailed(p0: Session, p1: Int) {
+        val reason = runCatching {
+            CastContext.getSharedInstance()?.getCastReasonCodeForCastStatusCode(p1)
+        }.getOrNull()
+        channel.invokeMethod("onSessionStartFailed", mapOf("code" to p1, "reason" to reason))
         onSessionChanged()
     }
 
